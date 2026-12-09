@@ -42,7 +42,7 @@ foreach (['name' => 'Nombre', 'company' => 'Empresa', 'email' => 'Correo', 'phon
 $headers = "From: AIRECO Web <equiposyrepuestos@aireco-sas.com>\r\n" .
     'Reply-To: ' . $fields['email'] . "\r\n" .
     "Content-Type: text/plain; charset=UTF-8\r\n";
-if (!mail('equiposyrepuestos@aireco-sas.com', 'Nueva solicitud desde la página web', $body, $headers)) {
+if (!mail('equiposyrepuestos@aireco-sas.com', 'Nueva solicitud desde la pagina web', $body, $headers)) {
     respond(503, 'No fue posible enviar la solicitud. Inténtalo de nuevo o contáctanos por WhatsApp.');
 }
 respond(200, 'Solicitud enviada.');
