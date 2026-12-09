@@ -11,12 +11,12 @@ import Image from "next/image";
 import { FormEvent, useEffect, useState } from "react";
 
 const CONTACT = {
-  email: "info@aireco-sas.com",
-  address: "Carrera 44 # 20C-96, Bogotá D.C.",
+  email: "equiposyrepuestos@aireco-sas.com",
+  address: "Carrera 65a #4b-74",
   maintenance: "+57 316 242 0434",
   equipment: "+57 301 467 7262",
-  information: "+57 316 741 1461",
-  whatsapp: "573167411461",
+  information: "+57 301 467 7262",
+  whatsapp: "573014677262",
 };
 
 const services = [
@@ -31,13 +31,13 @@ const services = [
 ];
 
 const sectors = [
-  { icon: Hospital, title: "Salud", text: "Calidad del aire y continuidad para entornos de alta exigencia." },
-  { icon: GraduationCap, title: "Educación e investigación", text: "Confort y renovación de aire para aprender, crear y descubrir." },
   { icon: Building2, title: "Institucional", text: "Operación confiable en espacios de servicio y atención al público." },
   { icon: CircleGauge, title: "Financiero", text: "Control térmico estable para personas e infraestructura crítica." },
+  { icon: Hospital, title: "Salud", text: "Calidad del aire y continuidad para entornos de alta exigencia." },
   { icon: ShoppingBag, title: "Comercial", text: "Ambientes confortables que mejoran la experiencia de cada visitante." },
   { icon: HardHat, title: "Construcción", text: "Ingeniería coordinada con la arquitectura y el cronograma de obra." },
   { icon: Sparkles, title: "Corporativo", text: "Confort eficiente para oficinas productivas y espacios de encuentro." },
+  { icon: GraduationCap, title: "Educación e investigación", text: "Confort y renovación de aire para aprender, crear y descubrir." },
   { icon: Factory, title: "Industrial", text: "Ventilación y climatización adaptadas a procesos y cargas especiales." },
 ];
 
@@ -100,6 +100,8 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -113,7 +115,25 @@ export default function Home() {
     return () => { window.removeEventListener("scroll", onScroll); observer.disconnect(); };
   }, []);
 
-  function submitForm(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setSent(true); }
+  async function submitForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    setSending(true);
+    setFormError("");
+    try {
+      const response = await fetch("/contacto.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...Object.fromEntries(values), consent: values.has("consent") }),
+      });
+      if (!response.ok) throw new Error("No fue posible enviar la solicitud. Inténtalo de nuevo o contáctanos por WhatsApp.");
+      setSent(true);
+    } catch {
+      setFormError("No fue posible enviar la solicitud. Inténtalo de nuevo o contáctanos por WhatsApp.");
+    } finally {
+      setSending(false);
+    }
+  }
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -134,7 +154,7 @@ export default function Home() {
         <div className="shell hero-inner">
           <div className="hero-copy">
             <span className="eyebrow hero-eyebrow"><i />INGENIERÍA HVAC / COLOMBIA</span>
-            <h1>Ingeniería para que el aire <em>trabaje mejor.</em></h1>
+            <h1>Ingeniería en aire, <em>expertos en confort.</em></h1>
             <p>Diseñamos, suministramos, instalamos y mantenemos sistemas de aire acondicionado y ventilación mecánica para organizaciones que necesitan eficiencia, continuidad y respaldo técnico.</p>
             <div className="hero-actions"><a className="button button-yellow" href="#contacto">Solicitar diagnóstico <ArrowRight /></a><a className="button button-ghost" href="#servicios">Explorar servicios <ArrowDownRight /></a></div>
             <div className="hero-proof"><div><strong>15+</strong><span>Años mejorando<br />el confort</span></div><div><strong>CO</strong><span>Cobertura<br />nacional</span></div><div><ShieldCheck /><span>Equipo técnico<br />capacitado</span></div></div>
@@ -147,7 +167,7 @@ export default function Home() {
       <section className="trust-strip" aria-label="Compromisos de AIRECO"><div className="shell trust-grid">{["Experiencia comprobada", "Procesos estandarizados", "Seguridad en cada intervención", "Mejora continua"].map((item, i) => <div key={item}><span>0{i + 1}</span>{item}<Check /></div>)}</div></section>
 
       <section className="section services" id="servicios"><div className="shell">
-        <SectionHead label="CAPACIDAD INTEGRAL" title="Todo el sistema. Un solo equipo experto." copy="Desde el primer diagnóstico hasta el mantenimiento continuo, conectamos cada decisión para que su infraestructura funcione mejor." />
+        <SectionHead label="CAPACIDAD INTEGRAL" title="Todo el proceso. Un solo Aliado" copy="Desde el primer diagnóstico hasta el mantenimiento continuo, conectamos cada decisión para que su infraestructura funcione mejor." />
         <div className="services-grid">{services.map(({ icon: Icon, n, title, text }, i) => <article className="service-card reveal" style={{ transitionDelay: `${(i % 4) * 70}ms` }} key={title}><div className="card-top"><span>{n}</span><Icon /></div><h3>{title}</h3><p>{text}</p><a href="#contacto" aria-label={`Consultar sobre ${title}`}>Consultar servicio <ArrowRight /></a></article>)}</div>
       </div></section>
 
@@ -174,7 +194,7 @@ export default function Home() {
 
       <section className="section projects" id="proyectos"><div className="shell">
         <div className="split-head"><SectionHead label="EXPERIENCIA EN CAMPO" title="Ingeniería que se ve en operación." /><p className="split-copy reveal">Imágenes reales del equipo AIRECO en intervenciones técnicas. La información detallada de cada caso se incorporará con autorización del cliente.</p></div>
-        <div className="project-grid"><article className="project-card project-large reveal"><Image src="/aireco-project-01.jpg" alt="Equipo técnico de AIRECO trabajando en unidades de climatización de cubierta" fill sizes="(max-width: 760px) 100vw, 60vw" priority /><div className="project-overlay"><span>01 / OPERACIÓN</span><h3>Mantenimiento en cubierta</h3><p>Inspección técnica • Bogotá</p></div></article><article className="project-card reveal"><Image src="/aireco-project-03.jpg" alt="Técnico de AIRECO realizando diagnóstico de una unidad condensadora" fill sizes="(max-width: 760px) 100vw, 40vw" /><div className="project-overlay"><span>02 / DIAGNÓSTICO</span><h3>Precisión en cada componente</h3></div></article><article className="project-card reveal"><Image src="/aireco-project-05.jpg" alt="Personal de AIRECO movilizando equipos y herramientas para una intervención" fill sizes="(max-width: 760px) 100vw, 40vw" /><div className="project-overlay"><span>03 / EQUIPO</span><h3>Listos para intervenir</h3></div></article></div>
+        <div className="project-grid"><article className="project-card project-large reveal"><Image src="/aireco-project-01.jpg" alt="Equipo técnico de AIRECO trabajando en unidades de climatización de cubierta" fill sizes="(max-width: 760px) 100vw, 60vw" priority /><div className="project-overlay"><span>01 / OPERACIÓN</span><p>Inspección técnica • Bogotá</p></div></article><article className="project-card reveal"><Image src="/aireco-project-03.jpg" alt="Técnico de AIRECO realizando diagnóstico de una unidad condensadora" fill sizes="(max-width: 760px) 100vw, 40vw" /><div className="project-overlay"><span>02 / DIAGNÓSTICO</span></div></article><article className="project-card reveal"><Image src="/aireco-project-05.jpg" alt="Personal de AIRECO movilizando equipos y herramientas para una intervención" fill sizes="(max-width: 760px) 100vw, 40vw" /><div className="project-overlay"><span>03 / EQUIPO</span></div></article></div>
         <div className="project-note reveal"><span>PORTAFOLIO EN CONSTRUCCIÓN</span><p>Este espacio está preparado para documentar retos, soluciones y resultados verificables de proyectos reales.</p><a href="#contacto">Solicitar referencias <ArrowRight /></a></div>
       </div></section>
 
@@ -189,12 +209,12 @@ export default function Home() {
 
       <section className="contact-section" id="contacto"><div className="contact-air" aria-hidden="true"><i /><i /><i /></div><div className="shell contact-heading reveal"><span className="eyebrow"><i />HABLEMOS DE SU SISTEMA</span><h2>El confort comienza con una <em>buena decisión.</em></h2><p>Cuéntenos qué necesita. Podemos ayudarle a diagnosticar, diseñar, instalar o mantener su sistema de climatización y ventilación.</p></div>
         <div className="shell contact-grid"><div className="contact-data reveal"><div className="contact-primary"><span>RESPUESTA DIRECTA</span><a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer"><Phone />{CONTACT.information}<ArrowDownRight /></a><a href={`mailto:${CONTACT.email}`}><Mail />{CONTACT.email}<ArrowDownRight /></a></div><div className="contact-list"><div><span>MANTENIMIENTO</span><a href="tel:+573162420434">{CONTACT.maintenance}</a></div><div><span>EQUIPOS Y REPUESTOS</span><a href="tel:+573014677262">{CONTACT.equipment}</a></div><div><span>SEDE PRINCIPAL</span><p><MapPin />{CONTACT.address}</p></div><div><span>COBERTURA</span><p><Wind />Atención a nivel nacional</p></div></div></div>
-          <div className="form-panel reveal">{sent ? <div className="form-success"><span><Check /></span><h3>Solicitud preparada</h3><p>Gracias por contactar a AIRECO. Este prototipo ya valida la experiencia; antes del lanzamiento conectaremos el formulario al canal oficial de recepción.</p><button onClick={() => setSent(false)}>Enviar otra solicitud</button></div> : <form onSubmit={submitForm}><div className="form-intro"><span>SOLICITUD TÉCNICA</span><b>01 / DATOS DEL PROYECTO</b></div><div className="field-row"><label>Nombre completo<input name="name" required autoComplete="name" placeholder="Su nombre" /></label><label>Empresa<input name="company" autoComplete="organization" placeholder="Nombre de la empresa" /></label></div><div className="field-row"><label>Correo corporativo<input name="email" type="email" required autoComplete="email" placeholder="nombre@empresa.com" /></label><label>Teléfono<input name="phone" type="tel" required autoComplete="tel" placeholder="+57 300 000 0000" /></label></div><div className="field-row"><label>Ciudad<input name="city" required autoComplete="address-level2" placeholder="Ciudad del servicio" /></label><label>Servicio<select name="service" required defaultValue=""><option value="" disabled>Seleccione una opción</option>{services.map(s => <option key={s.title}>{s.title}</option>)}</select></label></div><label>Cuéntenos sobre la necesidad<textarea name="message" required rows={4} placeholder="Tipo de instalación, equipos existentes, síntomas o alcance esperado…" /></label><label className="consent"><input type="checkbox" required /><span>Acepto el tratamiento de mis datos para recibir respuesta a esta solicitud.</span></label><button className="button button-yellow submit" type="submit">Enviar solicitud <ArrowRight /></button><small>Los datos de este formulario no se almacenan en esta versión de demostración.</small></form>}</div>
+          <div className="form-panel reveal">{sent ? <div className="form-success"><span><Check /></span><h3>Solicitud enviada</h3><p>Gracias por contactar a AIRECO. Nuestro equipo revisará tu solicitud.</p><button onClick={() => setSent(false)}>Enviar otra solicitud</button></div> : <form onSubmit={submitForm}><div className="form-intro"><span>SOLICITUD TÉCNICA</span><b>01 / DATOS DEL PROYECTO</b></div><div className="field-row"><label>Nombre completo<input name="name" required autoComplete="name" placeholder="Su nombre" /></label><label>Empresa<input name="company" autoComplete="organization" placeholder="Nombre de la empresa" /></label></div><div className="field-row"><label>Correo corporativo<input name="email" type="email" required autoComplete="email" placeholder="nombre@empresa.com" /></label><label>Teléfono<input name="phone" type="tel" required autoComplete="tel" placeholder="+57 300 000 0000" /></label></div><div className="field-row"><label>Ciudad<input name="city" required autoComplete="address-level2" placeholder="Ciudad del servicio" /></label><label>Servicio<select name="service" required defaultValue=""><option value="" disabled>Seleccione una opción</option>{services.map(s => <option key={s.title}>{s.title}</option>)}</select></label></div><label>Cuéntenos sobre la necesidad<textarea name="message" required rows={4} placeholder="Tipo de instalación, equipos existentes, síntomas o alcance esperado…" /></label><label className="consent"><input type="checkbox" name="consent" required /><span>Acepto el tratamiento de mis datos para recibir respuesta a esta solicitud.</span></label><label className="form-honeypot" aria-hidden="true">Sitio web<input name="website" tabIndex={-1} autoComplete="off" /></label>{formError && <p className="form-error" role="alert">{formError}</p>}<button className="button button-yellow submit" type="submit" disabled={sending}>{sending ? "Enviando…" : "Enviar solicitud"} <ArrowRight /></button></form>}</div>
         </div>
       </section>
 
       <footer><div className="shell footer-main"><div className="footer-brand"><Brand inverse /><p>Ingeniería de aire acondicionado y ventilación mecánica para organizaciones que necesitan continuidad y confort.</p></div><div className="footer-links"><strong>Explorar</strong><a href="#servicios">Servicios</a><a href="#proceso">Proceso</a><a href="#sectores">Sectores</a><a href="#proyectos">Proyectos</a></div><div className="footer-links"><strong>Contacto</strong><a href={`mailto:${CONTACT.email}`}>Correo</a><a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.zonapagos.com/t_Airecosas/" target="_blank" rel="noreferrer">Pagos en línea</a><span>Bogotá, Colombia</span></div><div className="footer-badge"><Wind /><span>COBERTURA<br /><b>NACIONAL</b></span></div></div><div className="shell footer-bottom"><span>© 2026 AIRECO S.A.S.</span><div><span>Política de privacidad</span><span>Tratamiento de datos</span></div><span>INGENIERÍA DEL AIRE</span></div></footer>
-      <a className="mobile-contact" href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer"><Phone /> Hablar con AIRECO</a>
+      <a className="whatsapp-float" href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="Contactar a AIRECO por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.57 14.84L2 22l5.3-1.39A9.93 9.93 0 1 0 12.04 2Zm0 18.12a8.16 8.16 0 0 1-4.16-1.14l-.3-.18-3.14.83.84-3.06-.2-.31a8.18 8.18 0 1 1 6.96 3.86Zm4.5-6.13c-.25-.12-1.47-.72-1.7-.8-.22-.08-.38-.12-.55.12-.16.24-.63.8-.77.97-.14.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.22-1.45-1.36-1.7-.14-.24-.02-.37.1-.49.11-.11.25-.28.37-.42.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.3-.22.25-.85.83-.85 2.04s.88 2.38 1 2.54c.13.16 1.73 2.64 4.2 3.7.59.26 1.05.41 1.41.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.17.2-.58.2-1.07.14-1.17-.06-.1-.22-.16-.46-.28Z" /></svg></a>
     </main>
   );
 }
