@@ -1,0 +1,64 @@
+name: Deploy AIRECO production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cpanel
+      - name: Publish production files over SFTP
+        shell: bash
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_PORT: ${{ secrets.CPANEL_PORT }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_SSH_KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          CPANEL_SSH_PASSPHRASE: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          : "${CPANEL_HOST:?Missing CPANEL_HOST}"
+          : "${CPANEL_PORT:?Missing CPANEL_PORT}"
+          : "${CPANEL_USER:?Missing CPANEL_USER}"
+          : "${CPANEL_SSH_KEY:?Missing CPANEL_SSH_KEY}"
+          : "${CPANEL_SSH_PASSPHRASE:?Missing CPANEL_SSH_PASSPHRASE}"
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          ssh-keyscan -T 10 -p "$CPANEL_PORT" -t ed25519 "$CPANEL_HOST" > "$HOME/.ssh/cpanel_candidate"
+          fingerprint=$(ssh-keygen -lf "$HOME/.ssh/cpanel_candidate" -E sha256 | awk '{print $2}')
+          if [ "$fingerprint" != 'SHA256:Fdr1ogh+Au2HBehg+FpQdZ3Wtg70oJvIzV/a5xjcozw' ]; then
+            echo 'Server SSH fingerprint does not match the pinned key.' >&2
+            exit 1
+          fi
+          mv "$HOME/.ssh/cpanel_candidate" "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$CPANEL_SSH_KEY" > "$HOME/.ssh/cpanel_key"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\\n" "$CPANEL_SSH_PASSPHRASE"' > "$HOME/.ssh/askpass"
+          chmod 700 "$HOME/.ssh/askpass"
+          eval "$(ssh-agent -s)" >/dev/null
+          trap 'ssh-agent -k >/dev/null' EXIT
+          SSH_ASKPASS="$HOME/.ssh/askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=:0 ssh-add "$HOME/.ssh/cpanel_key" </dev/null
+          {
+            printf 'cd /home/airecos/public_html\n'
+            for path in dist/client/*; do
+              [ "$path" = 'dist/client/index.html' ] && continue
+              printf 'put -r "%s" .\n' "$path"
+            done
+            printf 'put dist/client/index.html ./index.html\n'
+          } | sftp -b - -P "$CPANEL_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 "$CPANEL_USER@$CPANEL_HOST"
